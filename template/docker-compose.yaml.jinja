@@ -1,0 +1,42 @@
+# Local development only: authentication is disabled (AUTH_MODE=none).
+services:
+  {{ component_name }}:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: postgresql://{{ module_name }}:{{ module_name }}@db:5432/{{ module_name }}
+      BUS_URL: nats://nats:4222
+      AUTH_MODE: none
+      LOG_LEVEL: info
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_started
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: {{ module_name }}
+      POSTGRES_PASSWORD: {{ module_name }}
+      POSTGRES_DB: {{ module_name }}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{ module_name }}"]
+      interval: 5s
+      retries: 10
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  nats:
+    image: nats:2.11-alpine
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - nats-data:/data
+
+volumes:
+  db-data:
+  nats-data:

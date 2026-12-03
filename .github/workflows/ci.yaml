@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  template:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install copier
+      - run: git config --global user.email ci@necsora.com && git config --global user.name ci
+      - run: ./scripts/test-template.sh
+
+      - name: Validate generated manifests against the conventions
+        run: |
+          git clone --depth 1 https://github.com/necsora/conventions /tmp/conventions
+          pip install -r /tmp/conventions/requirements.txt
+          copier copy --defaults --vcs-ref HEAD --data component_name=sample \
+            --data "description=Sample component for manifest validation" . /tmp/sample
+          python /tmp/conventions/tools/validate.py /tmp/sample/component.yaml --check-files

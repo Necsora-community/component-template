@@ -1,0 +1,13 @@
+"""{{ component_name }}: Necsora component."""
+
+from importlib.metadata import PackageNotFoundError, version
+
+COMPONENT = "{{ component_name }}"
+DESCRIPTION = {{ description | tojson }}
+SCHEMA = "{{ module_name }}"
+MULTI_TENANT = {{ multi_tenant }}
+
+try:
+    __version__ = version(COMPONENT)
+except PackageNotFoundError:  # running from a source checkout without installation
+    __version__ = "0.0.0"

@@ -1,0 +1,56 @@
+apiVersion: necsora.com/v0
+kind: Component
+metadata:
+  name: {{ component_name }}
+  version: 0.1.0
+  description: {{ description | tojson }}
+  license: AGPL-3.0-only
+  repository: https://github.com/{{ github_org }}/{{ component_name }}
+{%- if author_email %}
+  maintainers:
+    - name: {{ author_name | tojson }}
+      email: {{ author_email }}
+{%- endif %}
+  maturity: experimental
+
+runtime:
+  image: ghcr.io/{{ github_org }}/{{ component_name }}:0.1.0
+  port: 8080
+
+provides:
+  api:
+    openapi: ./api/openapi.yaml
+    basePath: /v1
+  events:
+    - type: com.necsora.{{ component_name }}.item.created
+      schema: ./events/item.created.json
+      description: An item was created
+    - type: com.necsora.{{ component_name }}.item.deleted
+      schema: ./events/item.deleted.json
+      description: An item was deleted
+  mcp:
+    enabled: true
+    path: /mcp
+
+requires:
+  resources:
+    - name: db
+      type: postgres
+    - name: bus
+      type: broker
+
+config:
+  - name: {{ env_prefix }}MIGRATE_ON_START
+    description: Apply database migrations when the service starts
+    default: true
+
+security:
+  auth: oidc
+  scopes:
+    - {{ component_name }}:read
+    - {{ component_name }}:write
+  tenancy: {{ "multi" if multi_tenant else "single" }}
+
+agent:
+  summary: >
+    TODO: describe when an agent should use this component and what it does not do.
