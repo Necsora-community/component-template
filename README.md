@@ -1,12 +1,12 @@
 # component-template
 
-[Copier](https://copier.readthedocs.io/) template that generates a [Necsora](https://necsora.com) component already compliant with the [Necsora conventions](https://github.com/necsora/conventions).
+[Copier](https://copier.readthedocs.io/) template that generates a [Necsora](https://necsora.com) component already compliant with the [Necsora conventions](https://github.com/necsora-community/necsora-conventions).
 
 ## Create a component
 
 ```bash
 pipx install copier          # or: uv tool install copier
-copier copy gh:necsora/component-template my-component
+copier copy gh:necsora-community/component-template my-component
 ```
 
 Copier asks a few questions (name, description, multi-tenancy, Python version) and generates a project that works immediately:
@@ -23,7 +23,7 @@ Non-interactive generation (CI, scripts, agents):
 copier copy --defaults \
   --data component_name=member-notes \
   --data "description=Notes attached to association members" \
-  gh:necsora/component-template member-notes
+  gh:necsora-community/component-template member-notes
 ```
 
 ## What you get
@@ -31,7 +31,7 @@ copier copy --defaults \
 | Area | Included |
 |---|---|
 | Manifest | `component.yaml` filled in from your answers |
-| API | FastAPI app on [`necsora-core`](https://github.com/necsora/necsora-core), versioned under `/v1`, OpenAPI contract in `api/openapi.yaml` |
+| API | FastAPI app on [`necsora-core`](https://github.com/necsora-community/necsora-core), versioned under `/v1`, OpenAPI contract in `api/openapi.yaml` |
 | Errors | Problem Details (RFC 9457) everywhere, internal details never leaked |
 | Auth | OIDC bearer tokens, scopes `<name>:read` / `<name>:write`, tenant from the `tid` claim |
 | Data | SQLAlchemy 2 + Alembic, dedicated Postgres schema per component, migrations at startup |
@@ -43,7 +43,7 @@ copier copy --defaults \
 | Tests | API, tenancy, auth, migrations, events, MCP (real client), manifest consistency, contract vs implementation, Schemathesis property-based contract tests |
 | Spec-driven | `make spec-init`: GitHub Spec Kit with the TDD extension |
 | Runtime | Multi-stage `Dockerfile` (non-root), `docker-compose.yaml` with Postgres and NATS |
-| CI | Calls the shared workflow in [`necsora/workflows`](https://github.com/necsora/workflows) |
+| CI | Calls the shared workflow in [`necsora-community/necsora-workflows`](https://github.com/necsora-community/necsora-workflows) |
 | Legal | AGPL-3.0 `LICENSE` and `NOTICE` with the Necsora attribution |
 
 ## Update a component when the template changes

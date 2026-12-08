@@ -36,7 +36,7 @@ description:
 github_org:
   type: str
   help: GitHub organization or user that will host the repository
-  default: necsora
+  default: necsora-community
 
 author_name:
   type: str

@@ -23,7 +23,7 @@ jobs:
 
       - name: Validate generated manifests against the conventions
         run: |
-          git clone --depth 1 https://github.com/necsora/conventions /tmp/conventions
+          git clone --depth 1 https://github.com/necsora-community/necsora-conventions /tmp/conventions
           pip install -r /tmp/conventions/requirements.txt
           copier copy --defaults --vcs-ref HEAD --data component_name=sample \
             --data "description=Sample component for manifest validation" . /tmp/sample
