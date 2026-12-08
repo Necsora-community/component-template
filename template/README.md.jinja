@@ -44,7 +44,7 @@ Published as CloudEvents through a transactional outbox (an event exists if and 
 | `com.necsora.{{ component_name }}.item.created` | [`events/item.created.json`](events/item.created.json) |
 | `com.necsora.{{ component_name }}.item.deleted` | [`events/item.deleted.json`](events/item.deleted.json) |
 
-Full description in [`events/asyncapi.yaml`](events/asyncapi.yaml). To consume events from other components, add handlers in `src/{{ module_name }}/handlers.py`: each runs at most once per event, in a transaction.
+Full description in [`events/asyncapi.yaml`](events/asyncapi.yaml). To consume events from other components, add handlers in `backend/{{ module_name }}/handlers.py`: each runs at most once per event, in a transaction.
 
 ## Use from an agent (MCP)
 
@@ -87,6 +87,7 @@ make format     # apply formatting
 New database migration:
 
 ```bash
+cd backend
 DB_URL=postgresql://... alembic revision -m "add something"
 ```
 

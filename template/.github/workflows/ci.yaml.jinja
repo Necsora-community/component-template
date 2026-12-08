@@ -9,3 +9,5 @@ jobs:
     uses: {{ github_org }}/necsora-workflows/.github/workflows/python-component.yaml@v0
     with:
       python-version: "{{ python_version }}"
+      working-directory: backend
+      dockerfile: backend/Dockerfile

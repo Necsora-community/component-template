@@ -2,9 +2,7 @@
 name = "{{ component_name }}"
 version = "0.1.0"
 description = {{ description | tojson }}
-readme = "README.md"
 license = "AGPL-3.0-only"
-license-files = ["LICENSE", "NOTICE"]
 requires-python = ">={{ python_version }}"
 dependencies = [
     "necsora-core[nats,mcp] @ git+https://github.com/{{ github_org }}/necsora-core@v0.2.0",
@@ -33,7 +31,7 @@ build-backend = "hatchling.build"
 allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/{{ module_name }}"]
+packages = ["{{ module_name }}"]
 
 [tool.ruff]
 line-length = 100

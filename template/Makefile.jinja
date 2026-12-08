@@ -6,22 +6,22 @@ SPEC_KIT_TDD_VERSION ?= 2.0.1
 AI ?= claude
 
 install:
-	pip install -e ".[dev]"
+	cd backend && pip install -e ".[dev]"
 
 dev:
-	AUTH_MODE=none DB_URL=sqlite:///./dev.db LOG_LEVEL=debug \
+	cd backend && AUTH_MODE=none DB_URL=sqlite:///./dev.db LOG_LEVEL=debug \
 	uvicorn {{ module_name }}.main:build_app --factory --reload --port 8080
 
 test:
-	pytest
+	cd backend && pytest
 
 lint:
-	ruff check .
-	ruff format --check .
+	cd backend && ruff check .
+	cd backend && ruff format --check .
 
 format:
-	ruff check --fix .
-	ruff format .
+	cd backend && ruff check --fix .
+	cd backend && ruff format .
 
 up:
 	docker compose up --build

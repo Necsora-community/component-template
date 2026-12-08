@@ -7,7 +7,7 @@ from pathlib import Path
 import jsonschema
 from sqlalchemy import select
 
-EVENTS_DIR = Path(__file__).parent.parent / "events"
+EVENTS_DIR = Path(__file__).parent.parent.parent / "events"
 
 
 def wait_until(condition, timeout=5.0):

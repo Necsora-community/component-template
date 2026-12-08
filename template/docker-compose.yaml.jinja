@@ -1,7 +1,9 @@
 # Local development only: authentication is disabled (AUTH_MODE=none).
 services:
   {{ component_name }}:
-    build: .
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     ports:
       - "8080:8080"
     environment:

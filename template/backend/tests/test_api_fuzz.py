@@ -8,7 +8,7 @@ import pytest
 import schemathesis
 from hypothesis import HealthCheck, settings
 
-CONTRACT = Path(__file__).parent.parent / "api" / "openapi.yaml"
+CONTRACT = Path(__file__).parent.parent.parent / "api" / "openapi.yaml"
 
 
 @pytest.fixture

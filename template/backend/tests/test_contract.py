@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-CONTRACT = Path(__file__).parent.parent / "api" / "openapi.yaml"
+CONTRACT = Path(__file__).parent.parent.parent / "api" / "openapi.yaml"
 METHODS = {"get", "post", "put", "patch", "delete"}
 VERSIONED = re.compile(r"^/v\d+/")
 
