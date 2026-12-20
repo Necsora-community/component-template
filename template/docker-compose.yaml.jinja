@@ -1,4 +1,6 @@
 # Local development only: authentication is disabled (AUTH_MODE=none).
+# `make up-secrets` takes POSTGRES_PASSWORD from your secret manager; `docker compose up` alone
+# falls back to a throwaway local password. Use URL-safe characters (it is part of DB_URL).
 services:
   {{ component_name }}:
     build:
@@ -7,7 +9,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      DB_URL: postgresql://{{ module_name }}:{{ module_name }}@db:5432/{{ module_name }}
+      DB_URL: postgresql://{{ module_name }}:${POSTGRES_PASSWORD:-{{ module_name }}}@db:5432/{{ module_name }}
       BUS_URL: nats://nats:4222
       AUTH_MODE: none
       LOG_LEVEL: info
@@ -21,7 +23,7 @@ services:
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: {{ module_name }}
-      POSTGRES_PASSWORD: {{ module_name }}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-{{ module_name }}}
       POSTGRES_DB: {{ module_name }}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U {{ module_name }}"]

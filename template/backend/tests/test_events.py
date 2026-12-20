@@ -29,10 +29,10 @@ def outbox(client):
         return connection.execute(select(tables.outbox)).mappings().all()
 
 
-def test_create_and_delete_publish_events(client, auth):
-    headers = {**auth(auth.READ, auth.WRITE, tenant="tenant-a"), "X-Correlation-Id": "corr-42"}
-    item = client.post("/v1/items", json={"name": "Evented"}, headers=headers).json()
-    client.delete(f"/v1/items/{item['id']}", headers=headers)
+def test_create_and_delete_publish_events(client, base, auth):
+    headers = {**auth(auth.READ, auth.WRITE, customer="customer-a"), "X-Correlation-Id": "corr-42"}
+    item = client.post(f"{base}/items", json={"name": "Evented"}, headers=headers).json()
+    client.delete(f"{base}/items/{item['id']}", headers=headers)
 
     assert wait_until(lambda: len(published_events(client)) == 2)
     created, deleted = published_events(client)
@@ -47,17 +47,18 @@ def test_create_and_delete_publish_events(client, auth):
     assert all(row["published_at"] is not None for row in outbox(client))
 
 
-def test_tenant_is_carried_by_events(client, auth, multi_tenant):
-    client.post("/v1/items", json={"name": "x"}, headers=auth(auth.WRITE, tenant="tenant-z"))
+def test_both_tenants_are_carried_by_events(client, base, auth, multi_tenant):
+    client.post(f"{base}/items", json={"name": "x"}, headers=auth(auth.WRITE, customer="cust-z"))
     assert wait_until(lambda: len(published_events(client)) == 1)
-    expected = "tenant-z" if multi_tenant else None
-    assert published_events(client)[0].get("tenantid") == expected
+    event = published_events(client)[0]
+    assert event.get("customerid") == ("cust-z" if multi_tenant else None)
+    assert event.get("tenantid") == ("fit-point" if multi_tenant else None)
 
 
-def test_event_data_matches_declared_schemas(client, auth):
+def test_event_data_matches_declared_schemas(client, base, auth):
     headers = auth(auth.READ, auth.WRITE)
-    item = client.post("/v1/items", json={"name": "Schema"}, headers=headers).json()
-    client.delete(f"/v1/items/{item['id']}", headers=headers)
+    item = client.post(f"{base}/items", json={"name": "Schema"}, headers=headers).json()
+    client.delete(f"{base}/items/{item['id']}", headers=headers)
     assert wait_until(lambda: len(published_events(client)) == 2)
     for event in published_events(client):
         name = event["type"].split(".", 3)[3]  # item.created
@@ -65,7 +66,7 @@ def test_event_data_matches_declared_schemas(client, auth):
         jsonschema.validate(event["data"], schema)
 
 
-def test_failed_request_publishes_nothing(client, auth):
-    client.post("/v1/items", json={"name": ""}, headers=auth(auth.WRITE))  # 422
-    client.delete("/v1/items/01ARZ3NDEKTSV4RRFFQ69G5FAV", headers=auth(auth.WRITE))  # 404
+def test_failed_request_publishes_nothing(client, base, auth):
+    client.post(f"{base}/items", json={"name": ""}, headers=auth(auth.WRITE))  # 422
+    client.delete(f"{base}/items/01ARZ3NDEKTSV4RRFFQ69G5FAV", headers=auth(auth.WRITE))  # 404
     assert outbox(client) == []

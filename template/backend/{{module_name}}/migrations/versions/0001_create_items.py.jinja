@@ -18,13 +18,20 @@ def upgrade() -> None:
     op.create_table(
         "items",
         sa.Column("id", sa.String(26), primary_key=True),
+{%- if multi_tenant %}
+        sa.Column("customer_id", sa.String(64), nullable=False),
         sa.Column("tenant_id", sa.String(64), nullable=False),
+{%- endif %}
         sa.Column("name", sa.String(200), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
-    op.create_index("ix_items_tenant_id_id", "items", ["tenant_id", "id"])
+{%- if multi_tenant %}
+    op.create_index("ix_items_customer_tenant_id", "items", ["customer_id", "tenant_id", "id"])
+{%- endif %}
 
 
 def downgrade() -> None:
-    op.drop_index("ix_items_tenant_id_id", table_name="items")
+{%- if multi_tenant %}
+    op.drop_index("ix_items_customer_tenant_id", table_name="items")
+{%- endif %}
     op.drop_table("items")

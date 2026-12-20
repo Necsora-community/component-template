@@ -46,11 +46,20 @@ def multi_tenant() -> bool:
 
 
 @pytest.fixture
-def auth(issuer):
-    """auth(scopes, tenant=...) -> headers with a valid bearer token."""
+def base() -> str:
+    """Prefix of the example operations: under an application tenant when multi-tenant."""
+    return "/v1/tenants/fit-point" if MULTI_TENANT else "/v1"
 
-    def make(*scopes: str, tenant: str = "tenant-a", subject: str = "user-1"):
-        return issuer.headers(subject, scopes=scopes, tenant=tenant)
+
+@pytest.fixture
+def auth(issuer):
+    """auth(scopes, customer=...) -> headers with a valid bearer token.
+
+    ``customer`` is the customer tenant (the token's `tid`); the application tenant is the
+    ``tenantId`` in the path."""
+
+    def make(*scopes: str, customer: str = "customer-a", subject: str = "user-1"):
+        return issuer.headers(subject, scopes=scopes, customer=customer)
 
     make.READ = READ
     make.WRITE = WRITE

@@ -16,9 +16,24 @@ security:
 tags:
   - name: items
     description: Example resource; replace it with your own
+{%- if multi_tenant %}
+  - name: usage
+    description: The caller's own usage, hour by hour
+{%- endif %}
 
+{%- set base = "/v1/tenants/{tenantId}" if multi_tenant else "/v1" %}
 paths:
-  /v1/items:
+  {{ base }}/items:
+{%- if multi_tenant %}
+    parameters:
+      - name: tenantId
+        in: path
+        required: true
+        description: Application tenant, chosen by the calling application
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+{%- endif %}
     get:
       operationId: listItems
       summary: List items
@@ -62,8 +77,17 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
 
-  /v1/items/{item_id}:
+  {{ base }}/items/{item_id}:
     parameters:
+{%- if multi_tenant %}
+      - name: tenantId
+        in: path
+        required: true
+        description: Application tenant, chosen by the calling application
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+{%- endif %}
       - name: item_id
         in: path
         required: true
@@ -82,6 +106,9 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+{%- if multi_tenant %}
+        "422": { $ref: "#/components/responses/ValidationError" }
+{%- endif %}
     delete:
       operationId: deleteItem
       summary: Delete an item
@@ -93,7 +120,46 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+{%- if multi_tenant %}
+        "422": { $ref: "#/components/responses/ValidationError" }
+{%- endif %}
 
+{%- if multi_tenant %}
+  /v1/usage:
+    get:
+      operationId: getUsage
+      summary: Get your usage, hour by hour
+      tags: [usage]
+      description: >
+        Requires scope `{{ component_name }}:read`. Only the caller's customer tenant is visible.
+        An account-level operation: it is not under a tenant.
+      x-necsora-account-level: true
+      x-necsora-read-only: true
+      parameters:
+        - name: tenantId
+          in: query
+          required: false
+          description: Only this application tenant
+          schema: { type: string, maxLength: 64 }
+        - name: from
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Calls per hour, operation and application tenant
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+{%- endif %}
 components:
   securitySchemes:
     bearer:

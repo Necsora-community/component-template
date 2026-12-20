@@ -1,0 +1,30 @@
+"""Calls are counted per customer tenant, application tenant, operation and hour."""
+
+
+def test_usage_counts_calls_per_application_tenant(client, auth):
+    headers = auth(auth.READ, auth.WRITE)
+    client.post("/v1/tenants/fit-point/items", json={"name": "a"}, headers=headers)
+    client.get("/v1/tenants/fit-point/items", headers=headers)
+    client.get("/v1/tenants/other/items", headers=headers)
+    client.app.state.usage.flush()
+
+    rows = client.get("/v1/usage", headers=headers).json()["items"]
+    # operations are named by method and route template, so identifiers never leak into them
+    by = {(r["tenantId"], r["operation"]): r["requests"] for r in rows}
+    list_items = "GET /v1/tenants/{tenantId}/items"
+    assert by[("fit-point", "POST /v1/tenants/{tenantId}/items")] == 1
+    assert by[("fit-point", list_items)] == 1
+    assert by[("other", list_items)] == 1
+
+
+def test_usage_shows_only_the_callers_customer(client, auth):
+    client.get("/v1/tenants/fit-point/items", headers=auth(auth.READ, customer="customer-a"))
+    client.app.state.usage.flush()
+    mine = client.get("/v1/usage", headers=auth(auth.READ, customer="customer-a")).json()["items"]
+    theirs = client.get("/v1/usage", headers=auth(auth.READ, customer="customer-b")).json()["items"]
+    assert mine and theirs == []
+
+
+def test_usage_needs_the_read_scope(client, auth):
+    assert client.get("/v1/usage", headers=auth(auth.WRITE)).status_code == 403
+    assert client.get("/v1/usage").status_code == 401

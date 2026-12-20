@@ -11,6 +11,15 @@ import uvicorn
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
+{%- if multi_tenant %}
+
+# Every tool of a multi-tenant component takes the application tenant as an argument.
+TENANT = {"tenantId": "fit-point"}
+{%- else %}
+
+TENANT = {}
+{%- endif %}
+
 
 @pytest.fixture
 def server(settings, issuer, app_factory):
@@ -46,7 +55,11 @@ def test_tools_match_api_operations(server, auth):
         return {tool.name: tool for tool in (await client.list_tools()).tools}
 
     tools = with_mcp(server, auth(auth.READ), scenario)
-    assert set(tools) == {"listItems", "createItem", "getItem", "deleteItem"}
+    expected = {"listItems", "createItem", "getItem", "deleteItem"}
+{%- if multi_tenant %}
+    expected.add("getUsage")  # the caller's own usage, an account-level operation
+{%- endif %}
+    assert set(tools) == expected
     assert tools["listItems"].annotations.read_only_hint is True
     assert tools["deleteItem"].annotations.destructive_hint is True
 
@@ -55,8 +68,9 @@ def test_agent_creates_and_reads_items(server, auth):
     headers = auth(auth.READ, auth.WRITE, subject="agent-1")
 
     async def scenario(client):
-        created = await client.call_tool("createItem", {"body": {"name": "From an agent"}})
-        listed = await client.call_tool("listItems", {"limit": 10})
+        body = {**TENANT, "body": {"name": "From an agent"}}
+        created = await client.call_tool("createItem", body)
+        listed = await client.call_tool("listItems", {**TENANT, "limit": 10})
         return created, listed
 
     created, listed = with_mcp(server, headers, scenario)
@@ -69,7 +83,7 @@ def test_agent_creates_and_reads_items(server, auth):
 
 def test_agent_without_write_scope_gets_problem(server, auth):
     async def scenario(client):
-        return await client.call_tool("createItem", {"body": {"name": "x"}})
+        return await client.call_tool("createItem", {**TENANT, "body": {"name": "x"}})
 
     result = with_mcp(server, auth(auth.READ), scenario)
     assert result.is_error is True

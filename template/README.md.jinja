@@ -9,8 +9,8 @@
 ```bash
 docker compose up --build
 curl http://localhost:8080/health
-curl -X POST http://localhost:8080/v1/items -H 'Content-Type: application/json' -d '{"name": "First"}'
-curl http://localhost:8080/v1/items
+curl -X POST http://localhost:8080{% if multi_tenant %}/v1/tenants/my-app{% else %}/v1{% endif %}/items -H 'Content-Type: application/json' -d '{"name": "First"}'
+curl http://localhost:8080{% if multi_tenant %}/v1/tenants/my-app{% else %}/v1{% endif %}/items
 ```
 
 `docker compose` starts the component with Postgres and NATS, with **authentication disabled** (`AUTH_MODE=none`), for local use only. Interactive API docs: http://localhost:8080/docs
@@ -22,18 +22,22 @@ make install
 make dev        # SQLite file, auth disabled, auto-reload
 ```
 
+{%- set base = "/v1/tenants/{tenantId}" if multi_tenant else "/v1" %}
 ## API
 
 The contract is [`api/openapi.yaml`](api/openapi.yaml) and is the source of truth: the test suite fails if the implementation diverges from it.
 
 | Method | Path | Scope |
 |---|---|---|
-| `GET` | `/v1/items` | `{{ component_name }}:read` |
-| `POST` | `/v1/items` | `{{ component_name }}:write` |
-| `GET` | `/v1/items/{item_id}` | `{{ component_name }}:read` |
-| `DELETE` | `/v1/items/{item_id}` | `{{ component_name }}:write` |
+| `GET` | `{{ base }}/items` | `{{ component_name }}:read` |
+| `POST` | `{{ base }}/items` | `{{ component_name }}:write` |
+| `GET` | `{{ base }}/items/{item_id}` | `{{ component_name }}:read` |
+| `DELETE` | `{{ base }}/items/{item_id}` | `{{ component_name }}:write` |
+{%- if multi_tenant %}
+| `GET` | `/v1/usage` | `{{ component_name }}:read` |
+{%- endif %}
 
-Errors follow Problem Details (RFC 9457). {% if multi_tenant %}The component is **multi-tenant**: every request is scoped to the tenant in the token's `tid` claim.{% else %}The component is **single-tenant**.{% endif %}
+Errors follow Problem Details (RFC 9457). {% if multi_tenant %}The component is **multi-tenant**, with two levels (see the Necsora conventions): the **customer tenant** is the token's `tid` claim, which the caller cannot choose, and the **application tenant** is the `{tenantId}` in the path, chosen by the calling application and opaque to the component. Data is keyed by both, so the same `tenantId` under two customers is two unrelated tenants. Calls are counted per customer, tenant and hour; `GET /v1/usage` returns the caller's own usage.{% else %}The component is **single-tenant**.{% endif %}
 
 ## Events
 
@@ -74,6 +78,29 @@ The component is also an MCP server at `/mcp` (Streamable HTTP). Every API opera
 | `LOG_LEVEL` | no | `debug`, `info` (default), `warn`, `error` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | Enables tracing (install the `otel` extra) |
 | `{{ env_prefix }}MIGRATE_ON_START` | no | Apply migrations at startup (default `true`) |
+
+## Secrets
+
+Passwords, keys and tokens are stored in a secret manager, never in the repository or in `.env` files. The component reads plain environment variables: your secret manager injects them at startup.
+
+Create these secrets for local development:
+
+| Secret | Used by | Example |
+|---|---|---|
+| `DB_URL` | `make dev-secrets` | `sqlite:///./dev.db` or a Postgres URL with its password |
+| `AUTH_MODE` | `make dev-secrets` | `none` locally; `oidc` (with `OIDC_ISSUER_URL`, `OIDC_AUDIENCE`) elsewhere |
+| `POSTGRES_PASSWORD` | `make up-secrets` | a URL-safe random string |
+
+Set `SECRETS_RUN` to the command of your secret manager that runs a program with those variables (as an argument, or exported in your shell):
+
+```bash
+make dev-secrets SECRETS_RUN="<secret-manager run command>"     # without Docker
+make up-secrets SECRETS_RUN="<secret-manager run command>"      # with Docker Compose
+```
+
+Postgres sets its password only when the volume is first created: after changing `POSTGRES_PASSWORD`, run `docker compose down -v` (this deletes the local data).
+
+In CI and production, give the platform its own credentials for the secret manager, with access only to the secrets of this component.
 
 ## Development
 

@@ -33,15 +33,16 @@ copier copy --defaults \
 | Manifest | `component.yaml` filled in from your answers |
 | API | FastAPI app on [`necsora-core`](https://github.com/necsora-community/necsora-core), versioned under `/v1`, OpenAPI contract in `api/openapi.yaml` |
 | Errors | Problem Details (RFC 9457) everywhere, internal details never leaked |
-| Auth | OIDC bearer tokens, scopes `<name>:read` / `<name>:write`, tenant from the `tid` claim |
+| Auth | OIDC bearer tokens, scopes `<name>:read` / `<name>:write`; multi-tenant components take the customer tenant from the `tid` claim and the application tenant from `/v1/tenants/{tenantId}/...` |
 | Data | SQLAlchemy 2 + Alembic, dedicated Postgres schema per component, migrations at startup |
 | Health | `/health`, `/ready` (checks the database), `/version` |
-| Observability | JSON logs with correlation and tenant ids; OpenTelemetry tracing via the `otel` extra |
+| Observability | JSON logs with correlation and tenant ids; hourly usage per customer and tenant (`GET /v1/usage`); OpenTelemetry tracing via the `otel` extra |
 | Events | CloudEvents through a transactional outbox, relayed to NATS JetStream; idempotent consumers in `handlers.py`; JSON Schemas and AsyncAPI in `events/` |
 | Agents | MCP server at `/mcp`: every API operation is a tool, with the same auth, scopes and errors |
-| Example | An `items` resource with CRUD, cursor pagination, tenant isolation and events, to copy and replace |
+| Example | An `items` resource with CRUD, cursor pagination, customer and tenant isolation and events, to copy and replace |
 | Tests | API, tenancy, auth, migrations, events, MCP (real client), manifest consistency, contract vs implementation, Schemathesis property-based contract tests |
 | Spec-driven | `make spec-init`: GitHub Spec Kit with the TDD extension |
+| Secrets | Stored in a secret manager and injected as environment variables: `make dev-secrets`, `make up-secrets` |
 | Runtime | Multi-stage `Dockerfile` (non-root), `docker-compose.yaml` with Postgres and NATS |
 | CI | Calls the shared workflow in [`necsora-community/necsora-workflows`](https://github.com/necsora-community/necsora-workflows) |
 | Legal | AGPL-3.0 `LICENSE` and `NOTICE` with the Necsora attribution |
@@ -63,7 +64,7 @@ Template versions are git tags (`v0.1.0`, `v0.2.0`, …) following Semantic Vers
 
 ## Roadmap
 
-- **v0.3**: Release workflow (image on GHCR, tags), `Idempotency-Key` support, event schema validation at publish time
+- **v0.4**: Release workflow (image on GHCR, tags), `Idempotency-Key` support, event schema validation at publish time
 
 ## Developing the template
 

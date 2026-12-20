@@ -4,6 +4,31 @@ All notable changes to this template are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Follows necsora-core 0.5.0 and necsora-conventions 0.5.0 (two tenant levels and usage).
+
+### Changed
+- Requires necsora-core 0.5.0 (was 0.2.0). Its renames apply: `require_scopes(..., customer=True)` (was `tenant=True`), `LocalIssuer.headers(customer=...)` (was `tenant=`), and `Principal.customer_id`.
+- **Multi-tenant components** (`multi_tenant: true`): the example resource lives under `/v1/tenants/{tenantId}/items`. The customer tenant comes from the token and the application tenant from the path (`TenantDep`); `items` has `customer_id` and `tenant_id` columns (migration `0001`) and every query filters by both. Events carry `customerid` and `tenantid`.
+- Single-tenant components have no tenant columns and the operations stay under `/v1/items`.
+- Tests: the `auth` fixture takes `customer=`, a `base` fixture gives the path prefix, and new tests cover customer isolation, application-tenant isolation and the tenant-id pattern.
+
+### Added
+- Hourly usage per customer and application tenant in multi-tenant components: `UsageMeter` in `main.py`, `usage_hourly` table (migration `0003`), `GET /v1/usage` (`getUsage`, an account-level operation) and `tests/test_usage.py`.
+- `component.yaml` and `api/openapi.yaml` declare the `tenantId` parameter and the usage operation.
+
+### Upgrading a component generated from an older version
+Components keep what they were generated with. To move one to the new tenancy follow the upgrade notes of necsora-core 0.4.0 and the necsora-identity 0.2.0 migration (`0003_multi_tenant.py`) as a worked example.
+
+## [0.3.0] - 2026-12-09
+
+### Added
+- Secrets kept in a secret manager: `make dev-secrets`, `make up-secrets` (set `SECRETS_RUN`), and a "Secrets" section in the component README
+
+### Changed
+- `docker-compose.yaml` reads `POSTGRES_PASSWORD` from the environment, with a local-only default
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

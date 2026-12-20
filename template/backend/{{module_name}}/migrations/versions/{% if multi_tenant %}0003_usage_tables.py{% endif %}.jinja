@@ -1,0 +1,31 @@
+"""Create the hourly usage table (necsora-core usage metering)
+
+Revision ID: 0003
+Revises: 0002
+Create Date: 2026-12-20
+"""
+
+import sqlalchemy as sa
+from alembic import op
+
+revision = "0003"
+down_revision = "0002"
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -> None:
+    op.create_table(
+        "usage_hourly",
+        sa.Column("customer_id", sa.String(64), primary_key=True),
+        sa.Column("tenant_id", sa.String(64), primary_key=True),
+        sa.Column("hour", sa.DateTime(timezone=True), primary_key=True),
+        sa.Column("operation", sa.String(200), primary_key=True),
+        sa.Column("requests", sa.Integer, nullable=False),
+        sa.Column("errors", sa.Integer, nullable=False),
+        sa.Column("duration_ms", sa.Integer, nullable=False),
+    )
+
+
+def downgrade() -> None:
+    op.drop_table("usage_hourly")
