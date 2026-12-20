@@ -18,7 +18,7 @@ tags:
     description: Example resource; replace it with your own
 {%- if multi_tenant %}
   - name: usage
-    description: The caller's own usage, hour by hour
+    description: The caller's own usage, hour by hour, and the log of its calls
 {%- endif %}
 
 {%- set base = "/v1/tenants/{tenantId}" if multi_tenant else "/v1" %}
@@ -152,6 +152,62 @@ paths:
       responses:
         "200":
           description: Calls per hour, operation and application tenant
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /v1/calls:
+    get:
+      operationId: listCalls
+      summary: List the calls made to this component, newest first
+      tags: [usage]
+      description: >
+        Requires scope `{{ component_name }}:read`. Only the calls of the caller's customer tenant
+        are visible: who made each one (the user and, for an agent, its token), when, which
+        operation and path, the status and how long it took. Never the content. Pass the
+        returned `nextCursor` as `cursor` for the next page. An account-level operation.
+      x-necsora-account-level: true
+      x-necsora-read-only: true
+      parameters:
+        - name: tenantId
+          in: query
+          required: false
+          schema: { type: string, maxLength: 64 }
+        - name: operation
+          in: query
+          required: false
+          schema: { type: string, maxLength: 200 }
+        - name: status
+          in: query
+          required: false
+          schema: { type: integer, minimum: 100, maximum: 599 }
+        - name: errorsOnly
+          in: query
+          required: false
+          schema: { type: boolean, default: false }
+        - name: from
+          in: query
+          required: false
+          description: Defaults to the last 24 hours
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: string, maxLength: 26 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "200":
+          description: A page of calls
           content:
             application/json:
               schema: { type: object, additionalProperties: true }

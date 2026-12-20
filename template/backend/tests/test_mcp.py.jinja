@@ -57,7 +57,7 @@ def test_tools_match_api_operations(server, auth):
     tools = with_mcp(server, auth(auth.READ), scenario)
     expected = {"listItems", "createItem", "getItem", "deleteItem"}
 {%- if multi_tenant %}
-    expected.add("getUsage")  # the caller's own usage, an account-level operation
+    expected |= {"getUsage", "listCalls"}  # the caller's own usage and calls (account-level)
 {%- endif %}
     assert set(tools) == expected
     assert tools["listItems"].annotations.read_only_hint is True

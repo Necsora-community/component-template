@@ -35,9 +35,10 @@ The contract is [`api/openapi.yaml`](api/openapi.yaml) and is the source of trut
 | `DELETE` | `{{ base }}/items/{item_id}` | `{{ component_name }}:write` |
 {%- if multi_tenant %}
 | `GET` | `/v1/usage` | `{{ component_name }}:read` |
+| `GET` | `/v1/calls` | `{{ component_name }}:read` |
 {%- endif %}
 
-Errors follow Problem Details (RFC 9457). {% if multi_tenant %}The component is **multi-tenant**, with two levels (see the Necsora conventions): the **customer tenant** is the token's `tid` claim, which the caller cannot choose, and the **application tenant** is the `{tenantId}` in the path, chosen by the calling application and opaque to the component. Data is keyed by both, so the same `tenantId` under two customers is two unrelated tenants. Calls are counted per customer, tenant and hour; `GET /v1/usage` returns the caller's own usage.{% else %}The component is **single-tenant**.{% endif %}
+Errors follow Problem Details (RFC 9457). {% if multi_tenant %}The component is **multi-tenant**, with two levels (see the Necsora conventions): the **customer tenant** is the token's `tid` claim, which the caller cannot choose, and the **application tenant** is the `{tenantId}` in the path, chosen by the calling application and opaque to the component. Data is keyed by both, so the same `tenantId` under two customers is two unrelated tenants. Calls are counted per customer, tenant and hour; `GET /v1/usage` returns the caller's own usage. Every call is also logged (who, when, operation, path, status, duration; never the content) and `GET /v1/calls` lists the caller's own, newest first; rows are deleted after `USAGE_CALL_RETENTION_DAYS` (90 by default).{% else %}The component is **single-tenant**.{% endif %}
 
 ## Events
 

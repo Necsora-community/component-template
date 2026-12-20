@@ -4,6 +4,19 @@ All notable changes to this template are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-20
+
+Follows necsora-core 0.6.0.
+
+### Changed
+- Requires necsora-core 0.6.0 (was 0.5.0).
+
+### Added
+- Call log in multi-tenant components: every call to a `/v1` operation is kept in the `usage_calls` table (migration `0004`): when, customer, tenant, user, agent token, operation, path, status, duration. Never the content. `GET /v1/calls` (`listCalls`, account-level) lists the caller's own calls newest first; rows are deleted after `USAGE_CALL_RETENTION_DAYS` (90 by default).
+
+### Upgrading a component generated from an older version
+Add the `usage_calls` migration (`0004_usage_calls.py`) and move to necsora-core 0.6.0. Without the table the rows cannot be written; this is logged and requests are not affected.
+
 ## [0.4.0] - 2026-12-20
 
 Follows necsora-core 0.5.0 and necsora-conventions 0.5.0 (two tenant levels and usage).

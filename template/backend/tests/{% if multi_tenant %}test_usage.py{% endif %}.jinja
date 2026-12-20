@@ -28,3 +28,29 @@ def test_usage_shows_only_the_callers_customer(client, auth):
 def test_usage_needs_the_read_scope(client, auth):
     assert client.get("/v1/usage", headers=auth(auth.WRITE)).status_code == 403
     assert client.get("/v1/usage").status_code == 401
+
+
+def test_every_call_is_logged_without_its_content(client, auth):
+    headers = auth(auth.READ, auth.WRITE, subject="user-1")
+    client.post("/v1/tenants/fit-point/items?x=secret", json={"name": "a"}, headers=headers)
+    client.get("/v1/tenants/fit-point/items/does-not-exist", headers=headers)
+
+    items = client.get("/v1/calls", headers=headers).json()["items"]
+    assert [(i["method"], i["status"]) for i in items] == [("GET", 404), ("POST", 201)]
+    created = items[1]
+    assert created["subject"] == "user-1" and created["tenantId"] == "fit-point"
+    assert created["operation"] == "POST /v1/tenants/{tenantId}/items"
+    assert created["path"] == "/v1/tenants/fit-point/items"  # no query string
+    assert "secret" not in str(items)
+
+
+def test_calls_show_only_the_callers_customer(client, auth):
+    client.get("/v1/tenants/fit-point/items", headers=auth(auth.READ, customer="customer-a"))
+    mine = client.get("/v1/calls", headers=auth(auth.READ, customer="customer-a")).json()
+    theirs = client.get("/v1/calls", headers=auth(auth.READ, customer="customer-b")).json()
+    assert mine["items"] and theirs["items"] == []
+
+
+def test_calls_need_the_read_scope(client, auth):
+    assert client.get("/v1/calls", headers=auth(auth.WRITE)).status_code == 403
+    assert client.get("/v1/calls").status_code == 401
