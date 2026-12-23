@@ -4,6 +4,19 @@ All notable changes to this template are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-23
+
+Follows necsora-core 0.7.0.
+
+### Changed
+- Requires necsora-core 0.7.0 (was 0.6.0).
+
+### Added
+- Multi-tenant components can be installed and uninstalled per application tenant: `GET`/`PUT`/`DELETE /v1/tenants/{tenantId}/installation` (`installation.py`, migration `0005`). Uninstalling closes the tenant and keeps its data; `purge=true` deletes it.
+
+### Upgrading a component generated from an older version
+Add the `module_installations` migration (`0005_module_installations.py`), `installation.py` and its router, and move to necsora-core 0.7.0.
+
 ## [0.5.0] - 2026-12-20
 
 Follows necsora-core 0.6.0.

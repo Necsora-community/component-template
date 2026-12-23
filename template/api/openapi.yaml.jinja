@@ -17,6 +17,8 @@ tags:
   - name: items
     description: Example resource; replace it with your own
 {%- if multi_tenant %}
+  - name: installation
+    description: Installing and uninstalling the component in an application tenant
   - name: usage
     description: The caller's own usage, hour by hour, and the log of its calls
 {%- endif %}
@@ -125,6 +127,128 @@ paths:
 {%- endif %}
 
 {%- if multi_tenant %}
+  /v1/tenants/{tenantId}/installation:
+    get:
+      tags:
+      - installation
+      summary: Get the installation state
+      description: Requires scope `{{ component_name }}:read`.
+      operationId: getInstallation
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    put:
+      tags:
+      - installation
+      summary: Install or upgrade the module
+      description: Requires scope `{{ component_name }}:write`.
+      operationId: installModule
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                installed:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - name
+                    - version
+                    properties:
+                      name:
+                        type: string
+                        maxLength: 64
+                      version:
+                        type: string
+                        maxLength: 64
+                        pattern: ^\d+\.\d+\.\d+([-+][0-9A-Za-z.+-]+)?$
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+      - installation
+      summary: Uninstall the module
+      description: Requires scope `{{ component_name }}:write`.
+      operationId: uninstallModule
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$
+          description: Application tenant, chosen by the calling application
+          title: Tenantid
+        description: Application tenant, chosen by the calling application
+      - name: purge
+        in: query
+        required: false
+        description: Also delete the tenant's data
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /v1/usage:
     get:
       operationId: getUsage
@@ -283,6 +407,13 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
+{%- if multi_tenant %}
+    Conflict:
+      description: Conflict
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+{%- endif %}
     ValidationError:
       description: Invalid request
       content:

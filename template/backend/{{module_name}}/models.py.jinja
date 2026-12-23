@@ -1,7 +1,8 @@
 from datetime import UTC, datetime
 
 from necsora_core.events import EventTables
-{% if multi_tenant %}from necsora_core.usage import UsageTables
+{% if multi_tenant %}from necsora_core.modules import ModuleTables
+from necsora_core.usage import UsageTables
 {% endif %}from sqlalchemy import DateTime, {% if multi_tenant %}Index, {% endif %}String
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -38,6 +39,9 @@ event_tables = EventTables(Base.metadata)
 # Hourly usage per customer and application tenant (see migration 0003): what a customer used
 # and what it costs, in this component's own schema.
 usage_tables = UsageTables(Base.metadata)
+
+# Where the module is installed or was uninstalled (see migration 0005).
+module_tables = ModuleTables(Base.metadata)
 {%- endif %}
 
 

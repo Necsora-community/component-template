@@ -1,0 +1,18 @@
+"""Uninstalling closes the tenant and keeps its data; purging deletes it."""
+
+
+def test_uninstall_reinstall_and_purge(client, auth, base):
+    headers = auth(auth.READ, auth.WRITE)
+    assert client.post(f"{base}/items", json={"name": "a"}, headers=headers).status_code == 201
+
+    def items():
+        return client.get(f"{base}/items", headers=headers)
+
+    assert client.delete(f"{base}/installation", headers=headers).status_code == 204
+    assert items().status_code == 409
+    client.put(f"{base}/installation", json={}, headers=headers)
+    assert len(items().json()["items"]) == 1  # the data was kept
+
+    client.delete(f"{base}/installation?purge=true", headers=headers)
+    client.put(f"{base}/installation", json={}, headers=headers)
+    assert items().json()["items"] == []

@@ -1,0 +1,32 @@
+"""Installing and uninstalling the component in an application tenant.
+
+A tenant works without being installed; uninstalling closes it until the component is
+installed again. The data stays unless the uninstall asks to purge it.
+
+If the component needs other modules, list them in ``requires`` (and in ``requires.components``
+of component.yaml) and drop ``open_until_uninstalled``, so that nobody skips the check.
+"""
+
+from necsora_core import ModuleInstallation, Tenant
+from sqlalchemy import Engine, delete
+from sqlalchemy.orm import Session
+
+from . import COMPONENT, __version__
+from .models import Item, module_tables
+
+
+def _purge(session: Session, tenant: Tenant) -> None:
+    session.execute(
+        delete(Item).where(Item.customer_id == tenant.customer_id, Item.tenant_id == tenant.id)
+    )
+
+
+def make_installation(engine: Engine) -> ModuleInstallation:
+    return ModuleInstallation(
+        engine,
+        module_tables,
+        name=COMPONENT,
+        version=__version__,
+        on_purge=_purge,
+        open_until_uninstalled=True,
+    )

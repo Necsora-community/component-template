@@ -58,6 +58,7 @@ def test_tools_match_api_operations(server, auth):
     expected = {"listItems", "createItem", "getItem", "deleteItem"}
 {%- if multi_tenant %}
     expected |= {"getUsage", "listCalls"}  # the caller's own usage and calls (account-level)
+    expected |= {"getInstallation", "installModule", "uninstallModule"}
 {%- endif %}
     assert set(tools) == expected
     assert tools["listItems"].annotations.read_only_hint is True
