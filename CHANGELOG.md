@@ -4,6 +4,11 @@ All notable changes to this template are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Generated components include `AGENTS.md` and `CLAUDE.md`: instructions for agents, following the Necsora development standards
+
 ## [0.6.0] - 2026-12-23
 
 Follows necsora-core 0.7.0.
