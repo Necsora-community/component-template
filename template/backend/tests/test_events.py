@@ -44,7 +44,8 @@ def test_create_and_delete_publish_events(client, base, auth):
     assert created["data"] == {"itemId": item["id"], "name": "Evented"}
     assert created["correlationid"] == "corr-42"
     assert deleted["type"] == f"com.necsora.{component}.item.deleted"
-    assert all(row["published_at"] is not None for row in outbox(client))
+    # the relay marks a row just after the broker has received it
+    assert wait_until(lambda: all(row["published_at"] is not None for row in outbox(client)))
 
 
 def test_both_tenants_are_carried_by_events(client, base, auth, multi_tenant):
