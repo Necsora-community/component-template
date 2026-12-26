@@ -4,6 +4,17 @@ All notable changes to this template are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **Breaking:** the example `items` table has the primary key `id_items` from the sequence `seq_items`, and records `created_by` and `updated_by`. Its public identifier is now the column `item_id`; the API does not change.
+- `AGENTS.md` of generated components states the rules for database tables.
+
+The tables of necsora-core (outbox, usage, module installations) keep their old keys until the component moves to a library release that changes them.
+
+### Upgrading a component generated from an older version
+Back up the database. Migration `0006_items_keys.py` rebuilds `items` and keeps its rows. If you added your own migrations, set the `down_revision` of `0006` to the last of them. If you removed or changed `items`, delete `0006` and apply the rules to your own tables.
+
 ## [0.6.1] - 2026-12-26
 
 ### Added

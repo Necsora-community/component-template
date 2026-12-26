@@ -1,6 +1,9 @@
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import inspect, text
 
-from {{ module_name }}.db import run_migrations
+from {{ module_name }} import SCHEMA
+from {{ module_name }}.db import MIGRATIONS_DIR, make_engine, run_migrations
 
 
 def test_migrations_create_tables(client):
@@ -17,4 +20,30 @@ def test_migrations_are_idempotent(client):
     run_migrations(engine)  # already applied at startup: must be a no-op
     with engine.connect() as connection:
         version = connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
-    assert version == "{{ "0005" if multi_tenant else "0002" }}"
+    assert version == "0006"
+
+
+def test_existing_items_survive_the_new_keys(tmp_path):
+    engine = make_engine(f"sqlite:///{tmp_path / 'old.db'}", SCHEMA)
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS_DIR))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "{{ "0005" if multi_tenant else "0002" }}")
+{%- if multi_tenant %}
+        connection.execute(
+            text(
+                "INSERT INTO items (id, customer_id, tenant_id, name, created_at) "
+                "VALUES ('A1', 'c', 't', 'old', '2026-01-01')"
+            )
+        )
+{%- else %}
+        connection.execute(
+            text("INSERT INTO items (id, name, created_at) VALUES ('A1', 'old', '2026-01-01')")
+        )
+{%- endif %}
+    run_migrations(engine)
+    with engine.connect() as connection:
+        row = connection.execute(text("SELECT * FROM items")).mappings().one()
+    assert (row["id_items"], row["item_id"], row["name"]) == (1, "A1", "old")
+    assert row["created_by"] == row["updated_by"] == "system:migration"

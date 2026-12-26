@@ -1,0 +1,104 @@
+"""Primary key id_items from a sequence, created_by and updated_by
+
+The public identifier moves from ``id`` to ``item_id``. The table is rebuilt, so that the same
+steps work on PostgreSQL and SQLite.
+
+Revision ID: 0006
+Revises: {{ "0005" if multi_tenant else "0002" }}
+Create Date: 2026-12-26
+"""
+
+import sqlalchemy as sa
+from alembic import op
+from sqlalchemy.schema import CreateSequence, DropSequence
+
+revision = "0006"
+down_revision = "{{ "0005" if multi_tenant else "0002" }}"
+branch_labels = None
+depends_on = None
+
+{%- if multi_tenant %}
+
+KEPT = ["customer_id", "tenant_id", "name", "created_at"]
+{%- else %}
+
+KEPT = ["name", "created_at"]
+{%- endif %}
+SEQUENCE = sa.Sequence("seq_items")
+
+
+def _columns() -> list[sa.Column]:
+    return [
+{%- if multi_tenant %}
+        sa.Column("customer_id", sa.String(64), nullable=False),
+        sa.Column("tenant_id", sa.String(64), nullable=False),
+{%- endif %}
+        sa.Column("name", sa.String(200), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    ]
+
+
+def _copy(source: str, target: str, values: dict) -> None:
+    """Copy the rows; ``values`` maps each target column to an expression on the source."""
+    # Table, not table(): only these are moved to the component schema
+    old = sa.Table(source, sa.MetaData(), *[sa.Column(n) for n in ["id", "item_id", *KEPT]])
+    new = sa.Table(target, sa.MetaData(), *[sa.Column(n) for n in values])
+    selected = [value(old) for value in values.values()]
+    op.execute(new.insert().from_select(list(values), sa.select(*selected), include_defaults=False))
+
+
+def _kept() -> dict:
+    return {name: lambda old, name=name: old.c[name] for name in KEPT}
+
+
+def upgrade() -> None:
+    postgres = op.get_bind().dialect.name == "postgresql"
+    op.create_table("items_copy", sa.Column("id", sa.String(26)), *_columns())
+    _copy("items", "items_copy", {"id": lambda old: old.c.id, **_kept()})
+    op.drop_table("items")
+    if postgres:
+        op.execute(CreateSequence(SEQUENCE))
+    op.create_table(
+        "items",
+        sa.Column(
+            "id_items",
+            sa.BigInteger().with_variant(sa.Integer, "sqlite"),
+            primary_key=True,
+            autoincrement=False,  # no SERIAL: the values come from seq_items
+        ),
+        sa.Column("item_id", sa.String(26), nullable=False),
+        *_columns(),
+        sa.Column("created_by", sa.String(200), nullable=False),
+        sa.Column("updated_by", sa.String(200), nullable=False),
+        sa.UniqueConstraint("item_id", name="uq_items"),
+    )
+    values = {
+        "item_id": lambda old: old.c.id,
+        **_kept(),
+        # who wrote the existing rows was not recorded
+        "created_by": lambda old: sa.literal("system:migration"),
+        "updated_by": lambda old: sa.literal("system:migration"),
+    }
+    if postgres:  # SQLite numbers the rows by itself
+        values = {"id_items": lambda old: SEQUENCE.next_value(), **values}
+    _copy("items_copy", "items", values)
+    op.drop_table("items_copy")
+{%- if multi_tenant %}
+    op.create_index(
+        "ix_items_customer_tenant_item_id", "items", ["customer_id", "tenant_id", "item_id"]
+    )
+{%- endif %}
+
+
+def downgrade() -> None:
+    op.create_table("items_copy", sa.Column("item_id", sa.String(26)), *_columns())
+    _copy("items", "items_copy", {"item_id": lambda old: old.c.item_id, **_kept()})
+    op.drop_table("items")
+    if op.get_bind().dialect.name == "postgresql":
+        op.execute(DropSequence(SEQUENCE))
+    op.create_table("items", sa.Column("id", sa.String(26), primary_key=True), *_columns())
+    _copy("items_copy", "items", {"id": lambda old: old.c.item_id, **_kept()})
+    op.drop_table("items_copy")
+{%- if multi_tenant %}
+    op.create_index("ix_items_customer_tenant_id", "items", ["customer_id", "tenant_id", "id"])
+{%- endif %}
