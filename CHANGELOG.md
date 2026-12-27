@@ -6,6 +6,9 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- `AGENTS.md` of generated components lets agents publish a release once tests and CI pass, without asking.
+
 ## [0.8.1] - 2026-12-27
 
 ### Fixed
