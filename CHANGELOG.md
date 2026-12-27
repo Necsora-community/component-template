@@ -6,6 +6,13 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-27
+
+### Fixed
+- The Docker image contains `LICENSE` and `NOTICE`, in `/licenses/`
+
+Existing components: `copier update`.
+
 ## [0.8.0] - 2026-12-27
 
 Follows necsora-core 0.8.0.
