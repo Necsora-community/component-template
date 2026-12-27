@@ -6,6 +6,8 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
 ### Changed
 - **Breaking:** the example `items` table has the primary key `id_items` from the sequence `seq_items`, and records `created_by` and `updated_by`. Its public identifier is now the column `item_id`; the API does not change.
 - `AGENTS.md` of generated components states the rules for database tables.
