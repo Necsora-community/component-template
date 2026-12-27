@@ -1,4 +1,5 @@
 import pytest
+from sqlalchemy import text
 
 
 def test_create_get_list_delete(client, base, auth):
@@ -99,3 +100,10 @@ def test_invalid_tenant_id_is_rejected(client, auth, multi_tenant):
         pytest.skip("single-tenant component")
     response = client.get("/v1/tenants/-bad/items", headers=auth(auth.READ))
     assert response.status_code == 422
+
+
+def test_rows_record_who_wrote_them(client, base, auth):
+    client.post(f"{base}/items", json={"name": "Mine"}, headers=auth(auth.WRITE))
+    with client.app.state.engine.connect() as connection:
+        row = connection.execute(text("SELECT created_by, updated_by FROM items")).one()
+    assert row.created_by and row.created_by == row.updated_by

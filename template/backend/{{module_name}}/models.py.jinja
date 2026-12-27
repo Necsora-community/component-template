@@ -3,7 +3,17 @@ from datetime import UTC, datetime
 from necsora_core.events import EventTables
 {% if multi_tenant %}from necsora_core.modules import ModuleTables
 from necsora_core.usage import UsageTables
-{% endif %}from sqlalchemy import DateTime, {% if multi_tenant %}Index, {% endif %}String
+{% endif %}from sqlalchemy import (
+    BigInteger,
+    DateTime,
+{%- if multi_tenant %}
+    Index,
+{%- endif %}
+    Integer,
+    Sequence,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
@@ -51,14 +61,27 @@ class Item(Base):
     __tablename__ = "items"
 {%- if multi_tenant %}
     # Data is keyed by the customer (the token's `tid`) AND the application tenant (the path).
-    __table_args__ = (Index("ix_items_customer_tenant_id", "customer_id", "tenant_id", "id"),)
+    __table_args__ = (
+        UniqueConstraint("item_id", name="uq_items"),
+        Index("ix_items_customer_tenant_item_id", "customer_id", "tenant_id", "item_id"),
+    )
 
-    id: Mapped[str] = mapped_column(String(26), primary_key=True)
+    id_items: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), Sequence("seq_items"), primary_key=True
+    )
+    item_id: Mapped[str] = mapped_column(String(26))  # the public identifier, a ULID
     customer_id: Mapped[str] = mapped_column(String(64))
     tenant_id: Mapped[str] = mapped_column(String(64))
 {%- else %}
+    __table_args__ = (UniqueConstraint("item_id", name="uq_items"),)
 
-    id: Mapped[str] = mapped_column(String(26), primary_key=True)
+    id_items: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), Sequence("seq_items"), primary_key=True
+    )
+    item_id: Mapped[str] = mapped_column(String(26))  # the public identifier, a ULID
 {%- endif %}
     name: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime())
+    # who inserted the row and who last changed it: set updated_by on every update
+    created_by: Mapped[str] = mapped_column(String(200))
+    updated_by: Mapped[str] = mapped_column(String(200))
