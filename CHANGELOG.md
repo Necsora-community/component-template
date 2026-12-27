@@ -6,6 +6,11 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-27
+
+### Added
+- Spec Kit 1.4.7 is set up for Claude Code (`.specify/`, `.claude/skills/`), with a constitution in every generated component. `make spec-init` now only adds the TDD extension
+
 ### Changed
 - `AGENTS.md` of generated components lets agents publish a release once tests and CI pass, without asking.
 

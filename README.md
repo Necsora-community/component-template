@@ -41,7 +41,7 @@ copier copy --defaults \
 | Agents | MCP server at `/mcp`: every API operation is a tool, with the same auth, scopes and errors |
 | Example | An `items` resource with CRUD, cursor pagination, customer and tenant isolation and events, to copy and replace |
 | Tests | API, tenancy, auth, migrations, events, MCP (real client), manifest consistency, contract vs implementation, Schemathesis property-based contract tests |
-| Spec-driven | `make spec-init`: GitHub Spec Kit with the TDD extension |
+| Spec-driven | GitHub Spec Kit set up, with a constitution; `make spec-init` adds the TDD extension |
 | Secrets | Stored in a secret manager and injected as environment variables: `make dev-secrets`, `make up-secrets` |
 | Runtime | Multi-stage `Dockerfile` (non-root), `docker-compose.yaml` with Postgres and NATS |
 | CI | Calls the shared workflow in [`necsora-community/necsora-workflows`](https://github.com/necsora-community/necsora-workflows) |
