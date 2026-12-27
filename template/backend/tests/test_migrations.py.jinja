@@ -1,9 +1,12 @@
 from alembic import command
+from alembic.autogenerate import compare_metadata
 from alembic.config import Config
+from alembic.migration import MigrationContext
 from sqlalchemy import inspect, text
 
 from {{ module_name }} import SCHEMA
 from {{ module_name }}.db import MIGRATIONS_DIR, make_engine, run_migrations
+from {{ module_name }}.models import Base
 
 
 def test_migrations_create_tables(client):
@@ -20,7 +23,7 @@ def test_migrations_are_idempotent(client):
     run_migrations(engine)  # already applied at startup: must be a no-op
     with engine.connect() as connection:
         version = connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
-    assert version == "0006"
+    assert version == "0007"
 
 
 def test_existing_items_survive_the_new_keys(tmp_path):
@@ -47,3 +50,27 @@ def test_existing_items_survive_the_new_keys(tmp_path):
         row = connection.execute(text("SELECT * FROM items")).mappings().one()
     assert (row["id_items"], row["item_id"], row["name"]) == (1, "A1", "old")
     assert row["created_by"] == row["updated_by"] == "system:migration"
+
+
+def test_the_migrated_schema_is_the_one_of_the_models(client):
+    with client.app.state.engine.connect() as connection:
+        assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
+
+
+def test_library_rows_survive_the_new_keys(tmp_path):
+    engine = make_engine(f"sqlite:///{tmp_path / 'old.db'}", SCHEMA)
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS_DIR))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0006")
+        connection.execute(
+            text(
+                "INSERT INTO outbox (id, type, payload, created_at, attempts) "
+                "VALUES ('E1', 't', '{}', '2026-01-01', 0)"
+            )
+        )
+    run_migrations(engine)
+    with engine.connect() as connection:
+        row = connection.execute(text("SELECT * FROM outbox")).mappings().one()
+    assert (row["id_outbox"], row["event_id"], row["created_by"]) == (1, "E1", "system:migration")
