@@ -6,6 +6,16 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
+Follows necsora-core 0.8.0.
+
+### Changed
+- **Breaking:** requires necsora-core 0.8.0 (was 0.7.0). Its tables (outbox, processed events, usage, call log, module installations) get the primary key `id_<table>` from a sequence, `created_by` and `updated_by`; `outbox.id` is now `event_id` and `usage_calls.id` is `call_id`.
+
+### Upgrading a component generated from an older version
+Back up the database and stop the component. Migration `0007_library_table_keys.py` rebuilds those tables and keeps their rows. If you added your own migrations, set the `down_revision` of `0007` to the last of them.
+
 ## [0.7.0] - 2026-12-27
 
 ### Changed
