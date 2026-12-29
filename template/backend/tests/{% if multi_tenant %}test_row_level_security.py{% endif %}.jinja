@@ -1,0 +1,120 @@
+"""The database keeps tenants apart even when a query forgets to filter."""
+
+import json
+from contextlib import contextmanager
+from datetime import UTC, datetime
+
+import pytest
+from fastapi import APIRouter
+from necsora_core import TenantDep, context
+from necsora_core.events import make_event
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
+
+from {{ module_name }} import COMPONENT, SCHEMA
+from {{ module_name }}.api.items import CanRead, SessionDep
+from {{ module_name }}.models import Item
+from {{ module_name }}.rls import tenant_role
+
+
+@contextmanager
+def working_for(customer, tenant=None):
+    tokens = context.customer_id.set(customer), context.tenant_id.set(tenant)
+    try:
+        yield
+    finally:
+        context.customer_id.reset(tokens[0])
+        context.tenant_id.reset(tokens[1])
+
+
+@pytest.fixture
+def two_customers(client, auth):
+    for customer, tenant in (("customer-a", "one"), ("customer-a", "two"), ("customer-b", "one")):
+        headers = auth(auth.WRITE, customer=customer)
+        body = {"name": f"{customer}/{tenant}"}
+        client.post(f"/v1/tenants/{tenant}/items", json=body, headers=headers)
+
+
+def names(client):
+    """An unfiltered query: only the policies can limit it."""
+    with client.app.state.session_factory() as session:
+        return sorted(session.scalars(select(Item.name)))
+
+
+def test_every_table_with_tenant_data_has_a_policy(client):
+    query = text(
+        "SELECT c.relname, c.relrowsecurity, "
+        "EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid) AS has_policy "
+        "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'customer_id' "
+        "WHERE n.nspname = :schema AND c.relkind = 'r'"
+    )
+    with client.app.state.engine.connect() as connection:
+        tables = connection.execute(query, {"schema": SCHEMA}).all()
+    assert tables
+    assert [t.relname for t in tables if not (t.relrowsecurity and t.has_policy)] == []
+
+
+def test_a_query_without_filters_sees_only_the_current_tenant(client, two_customers):
+    with working_for("customer-a", "one"):
+        assert names(client) == ["customer-a/one"]
+    with working_for("customer-a"):  # account-level
+        assert names(client) == ["customer-a/one", "customer-a/two"]
+    with working_for("customer-c", "one"):
+        assert names(client) == []
+    with working_for(""):
+        assert names(client) == []
+
+
+@pytest.mark.parametrize(("customer", "tenant"), [("customer-b", "one"), ("customer-a", "two")])
+def test_rows_of_another_tenant_cannot_be_written(client, customer, tenant):
+    row = Item(
+        item_id="01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        customer_id=customer,
+        tenant_id=tenant,
+        name="intruder",
+        created_at=datetime.now(UTC),
+        created_by="x",
+        updated_by="x",
+    )
+    with working_for("customer-a", "one"), client.app.state.session_factory() as session:
+        session.add(row)
+        with pytest.raises(DBAPIError, match="row-level security"):
+            session.commit()
+
+
+def test_a_request_runs_under_the_policies(client, auth, two_customers):
+    router = APIRouter(prefix="/tenants/{tenantId}")
+
+    @router.get("/unfiltered")
+    def unfiltered(principal: CanRead, tenant: TenantDep, session: SessionDep) -> list[str]:
+        return list(session.scalars(select(Item.name)))
+
+    client.app.include_router(router, prefix="/v1")
+    headers = auth(auth.READ, customer="customer-b")
+    assert client.get("/v1/tenants/one/unfiltered", headers=headers).json() == ["customer-b/one"]
+
+
+def test_reading_the_usage_writes_the_counters_of_every_customer(client, auth):
+    a, b = auth(auth.READ, customer="customer-a"), auth(auth.READ, customer="customer-b")
+    client.get("/v1/tenants/one/items", headers=a)
+    client.get("/v1/usage", headers=b)  # flushes what customer-a did, too
+    assert client.get("/v1/usage", headers=a).json()["items"]
+
+
+def test_a_consumer_runs_under_the_policies_of_the_event(client):
+    seen = []
+
+    def on_event(session, event):
+        seen.append(session.execute(text("SELECT current_user")).scalar())
+
+    bus = client.app.state.bus
+    event = make_event(
+        COMPONENT,
+        f"com.necsora.{COMPONENT}.item.created",
+        {},
+        customer_id="customer-a",
+        tenant_id="one",
+    )
+    client.portal.call(bus.dispatch, on_event, json.dumps(event).encode())
+    assert seen == [tenant_role(SCHEMA)]

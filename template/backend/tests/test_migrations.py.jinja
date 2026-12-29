@@ -10,7 +10,7 @@ from {{ module_name }}.models import Base
 
 
 def test_migrations_create_tables(client):
-    tables = set(inspect(client.app.state.engine).get_table_names())
+    tables = set(inspect(client.app.state.engine).get_table_names(schema=SCHEMA))
     expected = {"items", "outbox", "processed_events", "alembic_version"}
 {%- if multi_tenant %}
     expected |= {"usage_hourly", "usage_calls", "module_installations"}
@@ -22,17 +22,19 @@ def test_migrations_are_idempotent(client):
     engine = client.app.state.engine
     run_migrations(engine)  # already applied at startup: must be a no-op
     with engine.connect() as connection:
-        version = connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
-    assert version == "0007"
+        query = text(f"SELECT version_num FROM {SCHEMA}.alembic_version")
+        version = connection.execute(query).scalar()
+    assert version == "{{ "0008" if multi_tenant else "0007" }}"
 
 
-def test_existing_items_survive_the_new_keys(tmp_path):
-    engine = make_engine(f"sqlite:///{tmp_path / 'old.db'}", SCHEMA)
+def test_existing_items_survive_the_new_keys(db_url):
+    engine = make_engine(db_url, SCHEMA)
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS_DIR))
     with engine.begin() as connection:
         config.attributes["connection"] = connection
         command.upgrade(config, "{{ "0005" if multi_tenant else "0002" }}")
+        connection.execute(text(f"SET search_path TO {SCHEMA}"))
 {%- if multi_tenant %}
         connection.execute(
             text(
@@ -47,23 +49,25 @@ def test_existing_items_survive_the_new_keys(tmp_path):
 {%- endif %}
     run_migrations(engine)
     with engine.connect() as connection:
-        row = connection.execute(text("SELECT * FROM items")).mappings().one()
+        row = connection.execute(text(f"SELECT * FROM {SCHEMA}.items")).mappings().one()
     assert (row["id_items"], row["item_id"], row["name"]) == (1, "A1", "old")
     assert row["created_by"] == row["updated_by"] == "system:migration"
 
 
 def test_the_migrated_schema_is_the_one_of_the_models(client):
     with client.app.state.engine.connect() as connection:
+        connection.execute(text(f"SET search_path TO {SCHEMA}"))
         assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
 
 
-def test_library_rows_survive_the_new_keys(tmp_path):
-    engine = make_engine(f"sqlite:///{tmp_path / 'old.db'}", SCHEMA)
+def test_library_rows_survive_the_new_keys(db_url):
+    engine = make_engine(db_url, SCHEMA)
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS_DIR))
     with engine.begin() as connection:
         config.attributes["connection"] = connection
         command.upgrade(config, "0006")
+        connection.execute(text(f"SET search_path TO {SCHEMA}"))
         connection.execute(
             text(
                 "INSERT INTO outbox (id, type, payload, created_at, attempts) "
@@ -72,5 +76,5 @@ def test_library_rows_survive_the_new_keys(tmp_path):
         )
     run_migrations(engine)
     with engine.connect() as connection:
-        row = connection.execute(text("SELECT * FROM outbox")).mappings().one()
+        row = connection.execute(text(f"SELECT * FROM {SCHEMA}.outbox")).mappings().one()
     assert (row["id_outbox"], row["event_id"], row["created_by"]) == (1, "E1", "system:migration")

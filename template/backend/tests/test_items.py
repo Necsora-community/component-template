@@ -102,8 +102,14 @@ def test_invalid_tenant_id_is_rejected(client, auth, multi_tenant):
     assert response.status_code == 422
 
 
+def test_a_value_the_database_cannot_store_is_a_validation_error(client, base, auth):
+    response = client.post(f"{base}/items", json={"name": "a\x00b"}, headers=auth(auth.WRITE))
+    assert response.status_code == 422
+
+
 def test_rows_record_who_wrote_them(client, base, auth):
     client.post(f"{base}/items", json={"name": "Mine"}, headers=auth(auth.WRITE))
     with client.app.state.engine.connect() as connection:
+        connection.execute(text(f"SET search_path TO {client.app.state.schema}"))
         row = connection.execute(text("SELECT created_by, updated_by FROM items")).one()
     assert row.created_by and row.created_by == row.updated_by
