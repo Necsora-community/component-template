@@ -13,6 +13,10 @@ from fastapi import Request
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
+{%- if multi_tenant %}
+
+from .rls import scope_to_tenant
+{%- endif %}
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
@@ -36,6 +40,9 @@ def make_engine(url: str, schema: str) -> Engine:
             )
         return create_engine(url, connect_args={"check_same_thread": False})
     engine = create_engine(url, pool_pre_ping=True)
+{%- if multi_tenant %}
+    scope_to_tenant(engine, schema)
+{%- endif %}
     # Tables are declared without a schema and mapped to the component schema here.
     return engine.execution_options(schema_translate_map={None: schema})
 

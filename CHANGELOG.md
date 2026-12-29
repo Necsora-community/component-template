@@ -6,6 +6,20 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Multi-tenant components: Row-Level Security on PostgreSQL limits requests and event consumers to their tenant's rows
+
+### Changed
+- **Breaking:** the tests of generated components run on PostgreSQL only (`TEST_DATABASE_URL`, or a container started by `make test`)
+- The CI of generated components is in their own workflow, with a PostgreSQL service
+
+### Fixed
+- A NUL character in the input is a 422 instead of a 500
+
+### Upgrade
+- The database user needs `CREATEROLE`
+- A component that added its own migrations must renumber `0008_row_level_security.py` after them (one head), and call `enable_tenant_rls` for its own tables with tenant data
+
 ## [0.9.1] - 2026-12-27
 
 ### Fixed

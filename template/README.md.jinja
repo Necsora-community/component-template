@@ -107,7 +107,7 @@ In CI and production, give the platform its own credentials for the secret manag
 
 ```bash
 make install    # dependencies, including dev tools
-make test       # unit, events, MCP and Schemathesis contract tests (no external services)
+make test       # unit, events, MCP and Schemathesis contract tests, on PostgreSQL (needs Docker)
 make lint       # ruff check + format check
 make format     # apply formatting
 ```
@@ -148,3 +148,15 @@ copier update
 ## License
 
 [GNU AGPL-3.0](LICENSE), with the attribution requirement in [`NOTICE`](NOTICE).
+
+## Tests{% if multi_tenant %} and tenant isolation{% endif %}
+
+The tests run on PostgreSQL only. `make test` starts a local container (`necsora-test-db`, port
+55432); to use another server set `TEST_DATABASE_URL`, with a user that may create databases and
+roles.
+{%- if multi_tenant %}
+
+On PostgreSQL, Row-Level Security limits every request and event consumer to the data of its
+tenant. The migrations create the role `{{ module_name }}_tenant`, so the login user needs
+`CREATEROLE`.
+{%- endif %}

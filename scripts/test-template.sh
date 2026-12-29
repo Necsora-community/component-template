@@ -14,6 +14,8 @@ generate_and_check() {
     "$TEMPLATE" "$WORK/$name" > /dev/null
   (
     grep -qx "COPY LICENSE NOTICE /licenses/" "$WORK/$name/backend/Dockerfile"
+    # PostgreSQL for the tests, unless TEST_DATABASE_URL points to one
+    [ -n "${TEST_DATABASE_URL:-}" ] || make -s -C "$WORK/$name" test-db
     cd "$WORK/$name/backend"
     pip install --quiet -e ".[dev]"
     ruff check .

@@ -52,7 +52,8 @@ class CamelModel(BaseModel):
 
 
 class ItemCreate(CamelModel):
-    name: str = Field(min_length=1, max_length=200)
+    # PostgreSQL cannot store the NUL character
+    name: str = Field(min_length=1, max_length=200, pattern=r"^[^\x00]*$")
 
 
 class ItemOut(CamelModel):

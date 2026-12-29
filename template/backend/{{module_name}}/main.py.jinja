@@ -8,17 +8,20 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import {% if multi_tenant %}Depends, {% endif %}FastAPI
-from necsora_core import {% if multi_tenant %}UsageMeter, {% endif %}create_app{% if multi_tenant %}, installation_router, usage_router{% endif %}
+from necsora_core import create_app{% if multi_tenant %}, installation_router, usage_router{% endif %}
 from necsora_core.events import EventBus, broker_from_url
 from sqlalchemy import text
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm import sessionmaker
 
 from . import COMPONENT, DESCRIPTION, MULTI_TENANT, SCHEMA, __version__, handlers
 from .api import items
 from .db import make_engine, run_migrations
+from .errors import invalid_value
 {% if multi_tenant %}from .installation import make_installation
 {% endif %}from .models import event_tables{% if multi_tenant %}, usage_tables{% endif %}
-from .settings import Settings
+{% if multi_tenant %}from .rls import SystemUsageMeter
+{% endif %}from .settings import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +38,7 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     )
     handlers.register(bus)
 {%- if multi_tenant %}
-    usage = UsageMeter(engine, usage_tables)  # counts calls per customer, tenant and hour
+    usage = SystemUsageMeter(engine, usage_tables)  # counts calls per customer, tenant and hour
 {%- endif %}
 
     def database_ready() -> None:
@@ -68,6 +71,7 @@ def build_app(settings: Settings | None = None) -> FastAPI:
 {%- endif %}
     )
     app.state.engine = engine
+    app.state.schema = SCHEMA
     app.state.session_factory = sessionmaker(engine, expire_on_commit=False)
     app.state.bus = bus
 {%- if multi_tenant %}
@@ -80,4 +84,5 @@ def build_app(settings: Settings | None = None) -> FastAPI:
 {%- if multi_tenant %}
     app.include_router(usage_router(COMPONENT), prefix="/v1")  # GET /v1/usage
 {%- endif %}
+    app.add_exception_handler(DataError, invalid_value)
     return app

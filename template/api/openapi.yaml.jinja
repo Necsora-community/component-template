@@ -48,7 +48,7 @@ paths:
         - name: cursor
           in: query
           description: Value of `nextCursor` from the previous page
-          schema: { type: string, maxLength: 26 }
+          schema: { type: string, maxLength: 26, pattern: '^[^\x00]*$' }
       responses:
         "200":
           description: A page of items
@@ -264,7 +264,7 @@ paths:
           in: query
           required: false
           description: Only this application tenant
-          schema: { type: string, maxLength: 64 }
+          schema: { type: string, maxLength: 64, pattern: '^[^\x00]*$' }
         - name: from
           in: query
           required: false
@@ -299,11 +299,11 @@ paths:
         - name: tenantId
           in: query
           required: false
-          schema: { type: string, maxLength: 64 }
+          schema: { type: string, maxLength: 64, pattern: '^[^\x00]*$' }
         - name: operation
           in: query
           required: false
-          schema: { type: string, maxLength: 200 }
+          schema: { type: string, maxLength: 200, pattern: '^[^\x00]*$' }
         - name: status
           in: query
           required: false
@@ -324,7 +324,7 @@ paths:
         - name: cursor
           in: query
           required: false
-          schema: { type: string, maxLength: 26 }
+          schema: { type: string, maxLength: 26, pattern: '^[^\x00]*$' }
         - name: limit
           in: query
           required: false
@@ -353,7 +353,7 @@ components:
       type: object
       required: [name]
       properties:
-        name: { type: string, minLength: 1, maxLength: 200 }
+        name: { type: string, minLength: 1, maxLength: 200, pattern: '^[^\x00]*$' }
 
     Item:
       type: object
