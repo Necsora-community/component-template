@@ -6,6 +6,8 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-29
+
 ### Added
 - Multi-tenant components: Row-Level Security on PostgreSQL limits requests and event consumers to their tenant's rows
 
