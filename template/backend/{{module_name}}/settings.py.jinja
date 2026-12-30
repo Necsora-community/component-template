@@ -18,6 +18,12 @@ class Settings(ComponentSettings):
     {{ module_name }}_migrate_on_start: bool = Field(
         default=True, description="Apply database migrations at startup"
     )
+    {{ module_name }}_frontend_dir: str = Field(
+        default="", description="The built frontend; set by the image, empty = not served"
+    )
+    {{ module_name }}_frontend_tenant: str = "demo"
+    {{ module_name }}_frontend_clerk_publishable_key: str = ""
+    {{ module_name }}_frontend_clerk_jwt_template: str = ""
 
     @property
     def migrate_on_start(self) -> bool:

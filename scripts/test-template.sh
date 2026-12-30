@@ -21,6 +21,11 @@ generate_and_check() {
     ruff check .
     ruff format --check .
     pytest -q
+    make -s -C "$WORK/$name" frontend-check > "$WORK/frontend.log" 2>&1 \
+      || { tail -40 "$WORK/frontend.log"; exit 1; }
+    make -s -C "$WORK/$name" deploy > /dev/null
+    grep -q "necsora-identity" "$WORK/$name/deploy/docker-compose.yaml"
+    grep -q "redir /necsora-identity /necsora-identity/" "$WORK/$name/deploy/Caddyfile"
   )
   pip uninstall --quiet --yes "$name"
 }

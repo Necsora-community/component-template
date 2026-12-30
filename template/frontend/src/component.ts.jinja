@@ -1,0 +1,5 @@
+// What this frontend knows about its component
+export const name = '{{ component_name }}'
+export const title = '{{ component_name | replace("-", " ") | title }}'
+export const itemsPath = (tenantId: string) =>
+  {% if multi_tenant %}`/v1/tenants/${encodeURIComponent(tenantId)}/items`{% else %}(void tenantId, '/v1/items'){% endif %}

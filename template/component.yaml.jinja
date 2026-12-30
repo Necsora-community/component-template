@@ -21,6 +21,8 @@ provides:
   api:
     openapi: ./api/openapi.yaml
     basePath: /v1
+  ui:
+    title: {{ component_name | replace("-", " ") | title | tojson }}
   events:
     - type: com.necsora.{{ component_name }}.item.created
       schema: ./events/item.created.json
@@ -38,11 +40,33 @@ requires:
       type: postgres
     - name: bus
       type: broker
+  # Deployed with this component (`make up`), each under /<name>
+  components:
+    - name: necsora-identity
+      version: ^0.18
+      # Creates in Clerk the users created in identity and gives them the scopes of their roles.
+      # Off while the secret key is empty
+      config:
+        NECSORA_IDENTITY_CLERK_SECRET_KEY: ${NECSORA_IDENTITY_CLERK_SECRET_KEY:-}
+        NECSORA_IDENTITY_CLERK_CUSTOMER: {{ component_name }}
+        NECSORA_IDENTITY_CLERK_SCOPES: necsora-identity:read necsora-identity:admin {{ component_name }}:read {{ component_name }}:write
+        NECSORA_IDENTITY_FRONTEND_CLERK_PUBLISHABLE_KEY: ${% raw %}{{% endraw %}{{ env_prefix }}FRONTEND_CLERK_PUBLISHABLE_KEY:-}
 
 config:
   - name: {{ env_prefix }}MIGRATE_ON_START
     description: Apply database migrations when the service starts
     default: true
+  - name: {{ env_prefix }}FRONTEND_DIR
+    description: The built frontend; set by the image
+    default: ""
+  - name: {{ env_prefix }}FRONTEND_TENANT
+    description: Application tenant the frontend works in
+    default: demo
+  - name: {{ env_prefix }}FRONTEND_CLERK_PUBLISHABLE_KEY
+    description: Publishable key of Clerk for the sign-in; empty = no sign-in
+  - name: {{ env_prefix }}FRONTEND_CLERK_JWT_TEMPLATE
+    description: Clerk JWT template that adds the claims, if one is used
+    default: ""
 
 security:
   auth: oidc
