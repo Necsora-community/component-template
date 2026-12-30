@@ -1,6 +1,6 @@
 # component-template
 
-[Copier](https://copier.readthedocs.io/) template that generates a [Necsora](https://necsora.com) component already compliant with the [Necsora conventions](https://github.com/necsora-community/necsora-conventions).
+[Copier](https://copier.readthedocs.io/) template that generates a [Necsora](https://necsora.com) component already compliant with the [Necsora conventions](https://github.com/necsora-community/necsora-core/tree/main/docs).
 
 ## Create a component
 
