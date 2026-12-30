@@ -6,6 +6,11 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-30
+
+### Changed
+- necsora-core 0.11.0
+
 ## [0.10.2] - 2026-12-30
 
 ### Changed
