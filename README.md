@@ -44,7 +44,7 @@ copier copy --defaults \
 | Spec-driven | GitHub Spec Kit set up, with a constitution; `make spec-init` adds the TDD extension |
 | Secrets | Stored in a secret manager and injected as environment variables: `make dev-secrets`, `make up-secrets` |
 | Runtime | Multi-stage `Dockerfile` (non-root), `docker-compose.yaml` with Postgres and NATS |
-| CI | Calls the shared workflow in [`necsora-community/necsora-workflows`](https://github.com/necsora-community/necsora-workflows) |
+| CI | Calls the shared workflow in [`necsora-community/necsora-core`](https://github.com/necsora-community/necsora-core/blob/main/docs/workflows.md) |
 | Legal | AGPL-3.0 `LICENSE` and `NOTICE` with the Necsora attribution |
 
 ## Update a component when the template changes
