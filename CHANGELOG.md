@@ -6,6 +6,11 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-30
+
+### Changed
+- necsora-core 0.9.0, which now holds the former necsora-conventions: the manifest is validated with it
+
 ## [0.10.0] - 2026-12-29
 
 ### Added
