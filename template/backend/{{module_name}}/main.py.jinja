@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import {% if multi_tenant %}Depends, {% endif %}FastAPI
 from necsora_core import create_app{% if multi_tenant %}, installation_router, usage_router{% endif %}
 from necsora_core.events import EventBus, broker_from_url
+from necsora_core.frontend import serve_frontend
 from sqlalchemy import text
 from sqlalchemy.exc import DataError
 from sqlalchemy.orm import sessionmaker
@@ -85,4 +86,13 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(usage_router(COMPONENT), prefix="/v1")  # GET /v1/usage
 {%- endif %}
     app.add_exception_handler(DataError, invalid_value)
+    serve_frontend(
+        app,
+        settings.{{ module_name }}_frontend_dir,
+        {
+            "tenantId": settings.{{ module_name }}_frontend_tenant,
+            "clerkJwtTemplate": settings.{{ module_name }}_frontend_clerk_jwt_template,
+        },
+        clerk_key=settings.{{ module_name }}_frontend_clerk_publishable_key,
+    )
     return app

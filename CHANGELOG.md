@@ -6,6 +6,16 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-30
+
+### Added
+- A frontend, served by the component from its image
+- `make up` starts the component with what it requires (`necsora-identity`), behind a gateway
+- necsora-core 0.12.0
+
+### Upgrading
+`make up` now starts the composition and needs `deploy/.env`; `docker compose up` still starts the component alone.
+
 ## [0.10.3] - 2026-12-30
 
 ### Changed

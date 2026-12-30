@@ -5,3 +5,8 @@
 .ruff_cache
 *.db
 .env
+**/node_modules
+frontend/dist
+**/.env
+**/.env.*
+deploy

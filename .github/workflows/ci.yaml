@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - run: pip install copier
+      - run: pip install copier uv
       - run: git config --global user.email ci@necsora.com && git config --global user.name ci
       - run: ./scripts/test-template.sh
 

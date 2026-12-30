@@ -160,3 +160,7 @@ On PostgreSQL, Row-Level Security limits every request and event consumer to the
 tenant. The migrations create the role `{{ module_name }}_tenant`, so the login user needs
 `CREATEROLE`.
 {%- endif %}
+
+## Frontend and required components
+
+`frontend/` is served by the component itself, from the same image. `make up` starts the component with everything in `requires.components` of `component.yaml`, behind a gateway on http://localhost:8000: this component at `/`, the others under `/<name>/`. Fill `deploy/.env` first, or run `make up AUTH=none` for local use without authentication.

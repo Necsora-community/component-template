@@ -1,4 +1,4 @@
-.PHONY: test-db install dev test lint format up dev-secrets up-secrets spec-init
+.PHONY: test-db install dev test lint format deploy up down manifests frontend-check dev-secrets up-secrets spec-init
 
 # Command of your secret manager that runs a program with the secrets as
 # environment variables. It is placed right before the program to start.
@@ -39,8 +39,35 @@ format:
 	cd backend && ruff check --fix .
 	cd backend && ruff format .
 
-up:
-	docker compose up --build
+# The component with everything it requires, behind a gateway on http://localhost:8000.
+# The components check tokens (OIDC_ISSUER_URL and OIDC_AUDIENCE in deploy/.env).
+# AUTH=none turns it off, for local use only
+DEPLOYER ?= git+https://github.com/Necsora-community/necsora-core@v0.12.0
+AUTH ?= oidc
+COMPOSE := docker compose -p {{ component_name }} -f deploy/docker-compose.yaml
+
+# deploy/ is generated: change component.yaml, not the files in it
+deploy:
+	uvx --from $(DEPLOYER) necsora-deploy component.yaml --components manifests --auth $(AUTH) -o deploy
+	@test -f deploy/.env || cp deploy/.env.example deploy/.env
+
+up: deploy
+	$(COMPOSE) up --build
+
+down:
+	$(COMPOSE) down
+
+# Refresh the manifest of a required component: make manifests IDENTITY_VERSION=x.y.z
+IDENTITY_VERSION ?= 0.18.0
+manifests:
+	curl -fsSL -o manifests/necsora-identity/component.yaml \
+		https://raw.githubusercontent.com/Necsora-community/necsora-identity/v$(IDENTITY_VERSION)/component.yaml
+
+frontend-check:
+	npm --prefix frontend ci
+	npm --prefix frontend run lint
+	npm --prefix frontend test
+	npm --prefix frontend run build
 
 # Like `dev` and `up`, with the secrets taken from your secret manager
 dev-secrets: check-secrets-run
