@@ -30,6 +30,9 @@ generate_and_check() {
   pip uninstall --quiet --yes "$name"
 }
 
-generate_and_check sample-multi --data multi_tenant=true
+# The longest description the questions accept: the generated code must still pass lint
+long_description="$(printf 'long description %.0s' {1..12})"
+generate_and_check sample-multi --data multi_tenant=true \
+  --data "description=${long_description:0:200}"
 generate_and_check sample-single --data multi_tenant=false
 echo "Template OK"
