@@ -6,6 +6,8 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-31
+
 ### Added
 - Generated components carry a copy of the Necsora documents in `docs/`, and `AGENTS.md` asks agents to read the development standards and technical conventions before changing anything
 
