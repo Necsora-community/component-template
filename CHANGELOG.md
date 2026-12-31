@@ -6,6 +6,8 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-31
+
 ### Fixed
 - A long component description no longer makes the generated code fail the line length check
 
