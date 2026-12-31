@@ -6,6 +6,9 @@ All notable changes to this template are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+- The references to the retired Necsora catalog in the documents and manifests of generated components
+
 ## [0.12.1] - 2026-12-31
 
 ### Fixed
